@@ -127,6 +127,18 @@ class AuthController {
 
         return successResponse(res, "User logged out successfully")
     }
+    async updateUsername(req, res) {
+        const user = await AuthService.updateUsername({
+            userId: req.user.userId,
+            name: req.body.name,
+        });
+
+        return successResponse(
+            res,
+            "Username updated successfully",
+            user
+        );
+    }
 }
 
 export default new AuthController();
