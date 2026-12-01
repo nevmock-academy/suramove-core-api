@@ -14,10 +14,13 @@ class ContraflowRoutes extends BaseRoutes {
             tryCatch(ContraflowController.image),
         ]);
         this.router.get("/violations/daily", [
-        tryCatch(ContraflowController.listDailyViolations),
+            tryCatch(ContraflowController.listDailyViolations),
         ]);
         this.router.get("/violations/monthly", [
             tryCatch(ContraflowController.listMonthlyViolations),
+        ]);
+        this.router.get("/violations/export", [
+            tryCatch(ContraflowController.exportViolations),
         ]);
     }
 }

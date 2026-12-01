@@ -37,6 +37,14 @@ const cctvList = NAMA_CCTV
   .sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
   .map((c, i) => ({ id: i + 1, ...c }));
 
+
+// 4 gambar asli, dipakai bergantian
+const MOCK_IMAGES = [
+  'violations/mock-1.jpg',
+  'violations/mock-2.jpg',
+  'violations/mock-3.jpg',
+  'violations/mock-4.jpg',
+];
 // Pseudo-random dengan seed tetap -> data selalu sama tiap server restart
 function rng(seed) {
   let s = seed;
@@ -86,7 +94,7 @@ const occurredAt = new Date(
       plateNumber: plat(),
       description: pick(SEBAB),
       occurredAt,
-      imageKey: `violations/pelanggaran-${id}.jpg`,
+      imageKey: MOCK_IMAGES[(id - 1) % MOCK_IMAGES.length],
       confidence: Number((0.7 + rand() * 0.3).toFixed(2)),
       createdAt: new Date(occurredAt),
     });

@@ -116,6 +116,40 @@ class ContraflowService {
 
         return paginate(filteredResults, page, limit);
     }
+    async exportDailyViolations({ cctvName, startDate, endDate }) {
+    if (startDate > endDate) {
+        throw BaseError.badRequest(
+            "startDate must be on or before endDate"
+            );
+        }
+
+    const cctv = findCctvByName(cctvName);
+
+    return violations
+        .filter((violation) => {
+            const date = violation.occurredAt.toISOString().slice(0, 10);
+
+            return (
+                violation.cctvId === cctv.id &&
+                date >= startDate &&
+                date <= endDate
+            );
+        })
+        .sort(sortNewestFirst);
+    }
+
+    async exportMonthlyViolations({ cctvName, month, year }) {
+        const cctv = findCctvByName(cctvName);
+
+        return violations
+            .filter(
+                (violation) =>
+                    violation.cctvId === cctv.id &&
+                    violation.occurredAt.getUTCMonth() + 1 === month &&
+                    violation.occurredAt.getUTCFullYear() === year
+            )
+            .sort(sortNewestFirst);
+    }
 }
 
 export default new ContraflowService();
