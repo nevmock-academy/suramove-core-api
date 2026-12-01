@@ -13,7 +13,7 @@ const registerSchema = Joi.object({
         .min(8)
         .pattern(/^(?=.*[A-Z]).{8,}$/)
         .messages({
-            "string.empty": "Passw2ord is required.",
+            "string.empty": "Password is required.",
             "string.min": "Password must be at least 8 characters long.",
             "string.pattern.base":
                 "Password must be at least 8 characters long and contain at least 1 uppercase letter.",
@@ -94,9 +94,11 @@ const forgotpasswordSchema = Joi.object({
     email,
 });
 
-const resetpasswordSchema = Joi.object({
-    email,
+const verifyotpSchema = Joi.object({
     otp_verification: otp,
+});
+
+const resetpasswordSchema = Joi.object({
     password,
     password_confirmation: passwordConfirmation,
 });
@@ -145,6 +147,7 @@ export {
     loginSchema,
     logoutSchema,
     forgotpasswordSchema,
+    verifyotpSchema,
     resetpasswordSchema,
     verifyemailSchema,
     resendverificationSchema,
