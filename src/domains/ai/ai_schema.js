@@ -21,3 +21,9 @@ export const trafficCountItemSchema = Joi.object({
     count: Joi.number().integer().min(0).required(),
     avgSpeedKmh: Joi.number().min(0).allow(null),
 });
+
+export const heartbeatBodySchema = Joi.object({
+    cctvCodes: Joi.array().items(Joi.string().trim()).min(1).max(500).required(),
+    at: Joi.string().pattern(ISO_WITH_TIMEZONE)
+        .messages({ "string.pattern.base": "at harus ISO 8601 dengan zona waktu (akhiran Z)" }),
+});

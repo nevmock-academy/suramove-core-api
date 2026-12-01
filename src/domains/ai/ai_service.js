@@ -92,6 +92,15 @@ class AiService {
 
         return { accepted: rows.length, rejected };
     }
+
+    async heartbeat({ cctvCodes }) {
+        const { count } = await prisma.cctv.updateMany({
+            where: { code: { in: [...new Set(cctvCodes)] } },
+            data: { lastHeartbeatAt: new Date() },
+        });
+
+        return { updated: count };
+    }
 }
 
 export default new AiService();

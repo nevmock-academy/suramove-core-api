@@ -16,6 +16,12 @@ class AiController {
 
         return successResponse(res, "Traffic counts received", data);
     }
+
+    async heartbeat(req, res) {
+        const data = await AiService.heartbeat(req.body);
+
+        return successResponse(res, "Heartbeat received", data);
+    }
 }
 
 export default new AiController();

@@ -3,7 +3,8 @@ import tryCatch from "../../middleware/try_catcher.js";
 import validateCredentials from "../../middleware/validate_credentials_middleware.js";
 import aiApiKeyMiddleware from "../../middleware/ai_api_key_middleware.js";
 import AiController from "./ai_controller.js";
-import { trafficCountsBodySchema } from "./ai_schema.js";
+import {heartbeatBodySchema, trafficCountsBodySchema} from "./ai_schema.js";
+
 
 class AiRoutes extends BaseRoutes {
     routes() {
@@ -12,9 +13,15 @@ class AiRoutes extends BaseRoutes {
         this.router.get("/cctvs", [
             tryCatch(AiController.listCctvs),
         ]);
+
         this.router.post("/ingest/traffic-counts", [
             validateCredentials(trafficCountsBodySchema),
             tryCatch(AiController.ingestTrafficCounts),
+        ]);
+
+        this.router.post("/ingest/heartbeat", [
+            validateCredentials(heartbeatBodySchema),
+            tryCatch(AiController.heartbeat),
         ]);
     }
 }
