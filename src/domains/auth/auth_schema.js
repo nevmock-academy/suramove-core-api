@@ -142,6 +142,10 @@ const accountSchema = Joi.object({
 
 const profileSchema = Joi.object({}).unknown(false);
 
+const updateUsernameSchema = Joi.object({
+    name: Joi.string().trim().min(2).max(100).required(),
+});
+
 export {
     registerSchema,
     loginSchema,
@@ -154,5 +158,6 @@ export {
     updateprofileSchema,
     accountSchema,
     profileSchema,
+    updateUsernameSchema,
 };
 

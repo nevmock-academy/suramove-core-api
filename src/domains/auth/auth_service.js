@@ -402,6 +402,34 @@ class AuthService {
         }
         return {loggedOut: true}
     }
+    async updateUsername({ userId, name }) {
+    const id = Number(userId);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        throw BaseError.unauthorized("Token tidak valid");
+    }
+
+    try {
+        return await prisma.user.update({
+            where: { id },
+            data: { name: name.trim() },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+            },
+        });
+    } catch (error) {
+        if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === "P2025"
+        ) {
+            throw BaseError.notFound("Pengguna tidak ditemukan");
+        }
+
+        throw error;
+    }
+}
 }
 
 export default new AuthService();

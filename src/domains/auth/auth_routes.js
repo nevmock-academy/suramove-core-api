@@ -16,7 +16,8 @@ import {
     updateprofileSchema,
     accountSchema,
     profileSchema,
-    verifyotpSchema
+    verifyotpSchema,
+    updateUsernameSchema,
 } from "./auth_schema.js";
 
 class AuthRoutes extends BaseRoutes {
@@ -69,6 +70,11 @@ class AuthRoutes extends BaseRoutes {
         ]);
         this.router.post("/refresh", [
             tryCatch(AuthController.refresh)
+        ]);
+        this.router.patch("/profile/username", [
+            authMiddleware,
+            validateCredentials(updateUsernameSchema),
+            tryCatch(AuthController.updateUsername),
         ]);
     }
 }
