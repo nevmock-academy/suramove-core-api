@@ -16,6 +16,7 @@ class OurExpressApplication {
 
     constructor(port) {
         this.app = express();
+        this.app.set("trust proxy", 1);
         this.port = port;
 
         this.configureAssets();
@@ -59,7 +60,7 @@ class OurExpressApplication {
     }
 
     start(){
-        this.app.listen(this.port, () => {
+        return this.app.listen(this.port, () => {
             logger.info(`Application running on port ${this.port}`);
         });
     }
