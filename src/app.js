@@ -1,6 +1,5 @@
 import express from "express";
 import routes from "./routes.js";
-import apicache from "apicache"
 import errorHandler from "./middleware/global_error_handler_middleware.js";
 import "dotenv/config"
 import logger from "./utils/logger.js";
