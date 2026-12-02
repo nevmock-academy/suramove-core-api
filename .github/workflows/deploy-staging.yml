@@ -1,0 +1,66 @@
+name: Deploy staging (BE)
+
+on:
+  push:
+    branches: [development]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Deploy ke VPS
+        uses: appleboy/ssh-action@v1
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_RESET_SECRET: ${{ secrets.JWT_RESET_SECRET }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          JWT_EXPIRES_IN: ${{ vars.JWT_EXPIRES_IN }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_SECURE: ${{ vars.SMTP_SECURE }}
+          SMTP_FROM: ${{ vars.SMTP_FROM }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          envs: DB_PASSWORD,JWT_SECRET,JWT_RESET_SECRET,AI_API_KEY,SMTP_USER,SMTP_PASS,JWT_EXPIRES_IN,SMTP_HOST,SMTP_PORT,SMTP_SECURE,SMTP_FROM
+          script: |
+            set -e
+            cd /opt/suramove-staging
+
+            git -C be fetch origin development
+            git -C be reset --hard origin/development
+
+            umask 077
+            echo "DB_PASSWORD=${DB_PASSWORD}" > .env
+            cat > be/.env <<EOF
+            NODE_ENV=staging
+            PORT=3000
+            DATABASE_URL=postgresql://suramove:${DB_PASSWORD}@db:5432/suramove
+            JWT_SECRET=${JWT_SECRET}
+            JWT_RESET_SECRET=${JWT_RESET_SECRET}
+            JWT_EXPIRES_IN=${JWT_EXPIRES_IN}
+            AI_API_KEY=${AI_API_KEY}
+            STORAGE_DIR=/app/storage
+            SMTP_HOST=${SMTP_HOST}
+            SMTP_PORT=${SMTP_PORT}
+            SMTP_SECURE=${SMTP_SECURE}
+            SMTP_USER=${SMTP_USER}
+            SMTP_PASS=${SMTP_PASS}
+            SMTP_FROM=${SMTP_FROM}
+            EOF
+
+            cp be/deploy/staging/docker-compose.yml be/deploy/staging/Caddyfile .
+
+            docker compose up -d --build db be caddy
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile || docker compose restart caddy
+            docker image prune -f

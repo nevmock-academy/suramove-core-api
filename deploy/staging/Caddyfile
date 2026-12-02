@@ -1,0 +1,14 @@
+:80 {
+	encode gzip
+
+	handle /api/* {
+		# Sementara (P0 belum beres): /users belum pakai login & register terbuka → tutup dari internet
+		@closed path /api/v1/users /api/v1/users/* /api/v1/auth/register
+		respond @closed 403
+		reverse_proxy be:3000
+	}
+
+	handle {
+		reverse_proxy fe:3000
+	}
+}
