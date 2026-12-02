@@ -22,7 +22,7 @@ class OurExpressApplication {
         this.setupMiddlewares([
             express.json(),
             express.urlencoded({ extended: true }),
-            apicache.middleware("5 minutes"),
+            // apicache.middleware("5 minutes"),
             cookieParser(),
         ]);
         this.setupLibrary([

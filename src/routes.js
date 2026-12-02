@@ -4,6 +4,7 @@ import cctvRoutes from "./domains/cctv/cctv_routes.js"
 import userRoutes from "./domains/user/user_routes.js";
 import dashboardRoutes from "./domains/dashboard/dashboard_routes.js";
 import contraflowRoutes from "./domains/contraflow/contraflow_routes.js";
+import aiRoutes from './domains/ai/ai_routes.js';
 
 const router = express.Router();
 
@@ -11,7 +12,11 @@ const appsRoutes = [
     {
         path: "/auth",
         route: authRoutes
-    }, 
+    },
+    {
+        path: "/ai",
+        route: aiRoutes
+    },
     {
         path: "/cctv",
         route: cctvRoutes
