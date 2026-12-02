@@ -4,6 +4,7 @@ import validateCredentials from "../../middleware/validate_credentials_middlewar
 import aiApiKeyMiddleware from "../../middleware/ai_api_key_middleware.js";
 import AiController from "./ai_controller.js";
 import {heartbeatBodySchema, trafficCountsBodySchema} from "./ai_schema.js";
+import { uploadViolationImage } from "../../middleware/upload_middleware.js";
 
 
 class AiRoutes extends BaseRoutes {
@@ -22,6 +23,11 @@ class AiRoutes extends BaseRoutes {
         this.router.post("/ingest/heartbeat", [
             validateCredentials(heartbeatBodySchema),
             tryCatch(AiController.heartbeat),
+        ]);
+
+        this.router.post("/ingest/violations", [
+            uploadViolationImage,
+            tryCatch(AiController.ingestViolation),
         ]);
     }
 }

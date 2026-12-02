@@ -1,4 +1,7 @@
+import { Prisma } from "@prisma/client";
 import prisma from "../../libs/prisma.js";
+import BaseError from "../../base_classes/base_error.js";
+import { saveFile } from "../../libs/storage.js";
 import { trafficCountItemSchema } from "./ai_schema.js";
 
 function checkBucketStart(date, minutes) {
@@ -9,6 +12,16 @@ function checkBucketStart(date, minutes) {
         return `bucketStart harus kelipatan ${minutes} menit`;
     }
     return null;
+}
+
+function isJpeg(buffer) {
+    return buffer?.length > 2 && buffer[0] === 0xff && buffer[1] === 0xd8;
+}
+
+function buildImageKey(externalId, occurredAt) {
+    const date = occurredAt.toISOString().slice(0, 10).replaceAll("-", "/");
+    const safeName = externalId.replace(/[^A-Za-z0-9_-]/g, "_");
+    return `violations/${date}/${safeName}.jpg`;
 }
 
 class AiService {
@@ -100,6 +113,54 @@ class AiService {
         });
 
         return { updated: count };
+    }
+
+    async ingestViolation(meta, file) {
+        const existing = await prisma.violation.findUnique({
+            where: { externalId: meta.externalId },
+            select: { id: true },
+        });
+        if (existing) {
+            return { duplicate: true, id: existing.id };
+        }
+
+        if (!file || !isJpeg(file.buffer)) {
+            throw BaseError.badRequest("Field image wajib berupa file JPEG");
+        }
+        const cctv = await prisma.cctv.findUnique({
+            where: { code: meta.cctvCode },
+            select: { id: true },
+        });
+        if (!cctv) {
+            throw BaseError.badRequest("cctvCode tidak dikenal");
+        }
+
+        const occurredAt = new Date(meta.occurredAt);
+        const imageKey = buildImageKey(meta.externalId, occurredAt);
+        await saveFile(imageKey, file.buffer);
+
+        try {
+            const violation = await prisma.violation.create({
+                data: {
+                    externalId: meta.externalId,
+                    cctvId: cctv.id,
+                    type: meta.type,
+                    vehicleType: meta.vehicleType,
+                    plateNumber: meta.plateNumber || null,
+                    description: meta.description || null,
+                    occurredAt,
+                    imageKey,
+                    confidence: meta.confidence ?? null,
+                },
+                select: { id: true },
+            });
+            return { duplicate: false, id: violation.id };
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+                return { duplicate: true };
+            }
+            throw error;
+        }
     }
 }
 

@@ -27,3 +27,15 @@ export const heartbeatBodySchema = Joi.object({
     at: Joi.string().pattern(ISO_WITH_TIMEZONE)
         .messages({ "string.pattern.base": "at harus ISO 8601 dengan zona waktu (akhiran Z)" }),
 });
+
+export const violationMetaSchema = Joi.object({
+    externalId: Joi.string().trim().max(200).required(),
+    cctvCode: Joi.string().trim().required(),
+    type: Joi.string().valid("CONTRAFLOW").default("CONTRAFLOW"),
+    vehicleType: Joi.string().valid(...VEHICLE_TYPES).required(),
+    occurredAt: Joi.string().pattern(ISO_WITH_TIMEZONE).required()
+        .messages({ "string.pattern.base": "occurredAt harus ISO 8601 dengan zona waktu (akhiran Z)" }),
+    plateNumber: Joi.string().trim().max(20).allow(null, ""),
+    description: Joi.string().trim().max(255).allow(null, ""),
+    confidence: Joi.number().min(0).max(1).allow(null),
+});

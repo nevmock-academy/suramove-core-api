@@ -11,16 +11,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum CctvType {
-  RTSP
-  STREAM
-}
-
-enum CctvStatus {
-  ON
-  OFF
-}
-
 enum StreamType {
   HLS
   RTSP
@@ -88,26 +78,23 @@ model Session {
 
 model Cctv {
   id              Int            @id @default(autoincrement())
-  code            String         @unique
+  code            String         @unique // dipakai AI, mis. "SKA-MOJOSONGO"
+  name            String
   streamUrl       String
-  type            CctvType
-  latitude        Float
-  longitude       Float
-  owner           String
-  status          CctvStatus     @default(OFF)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
   streamType      StreamType     @default(HLS)
+  latitude        Float?
+  longitude       Float?
+  owner           String         @default("Dishub Kota Surakarta")
   isActive        Boolean        @default(true)
   aiEnabled       Boolean        @default(false)
   aiConfig        Json?
   currentStatus   TrafficStatus  @default(UNKNOWN)
   statusUpdatedAt DateTime?      @db.Timestamptz(3)
   lastHeartbeatAt DateTime?      @db.Timestamptz(3)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   trafficCounts   TrafficCount[]
   violations      Violation[]
-
-  @@index([status])
 }
 
 model TrafficCount {
