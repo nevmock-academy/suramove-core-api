@@ -2,7 +2,6 @@ FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Prisma butuh openssl
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
