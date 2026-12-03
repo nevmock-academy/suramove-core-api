@@ -1,6 +1,6 @@
 import Joi from "joi";
 
-const url = Joi.string()
+const streamUrl = Joi.string()
     .uri({ scheme: ["rtsp", "rtsps", "http", "https"] })
     .max(500)
     .messages({
@@ -9,6 +9,13 @@ const url = Joi.string()
         "string.uriCustomScheme": "URL must be a valid rtsp:// or http(s):// address.",
         "any.required": "URL is required.",
     });
+
+const code = Joi.string().trim().min(2).max(100).messages({
+    "string.empty": "Code is required.",
+    "string.min": "Code must be at least 2 characters long.",
+    "string.max": "Code must not exceed 100 characters.",
+    "any.required": "Code is required.",
+});
 
 const type = Joi.string().valid("RTSP", "STREAM").messages({
     "any.only": "Type must be RTSP or STREAM.",
@@ -41,7 +48,8 @@ const status = Joi.string().valid("ON", "OFF").messages({
 });
 
 export const createCctvSchema = Joi.object({
-    url: url.required(),
+    code: code.required(),
+    streamUrl: streamUrl.required(),
     type: type.required(),
     latitude: latitude.required(),
     longitude: longitude.required(),
@@ -52,12 +60,13 @@ export const createCctvSchema = Joi.object({
 });
 
 export const updateCctvSchema = Joi.object({
-    url,
-    type,
-    latitude,
-    longitude,
-    owner,
-    status,
+    code: code,
+    streamUrl: streamUrl,
+    type: type,
+    latitude: latitude,
+    longitude: longitude,
+    owner: owner,
+    status: status,
 })
     .min(1)
     .messages({
