@@ -1,84 +1,153 @@
-// Jalankan: node prisma/seed_violation.js
-// Mengisi tabel Violation dengan data DUMMY untuk menguji Beranda/laporan sebelum AI siap.
-// Aman diulang: externalId dibuat deterministik dan skipDuplicates dipakai.
-// Butuh tabel Cctv sudah terisi (node prisma/seed_cctv.js).
+// Jalankan setelah node prisma/seed_cctv.js
 import prisma from "../src/libs/prisma.js";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { saveFile } from "../src/libs/storage.js";
 
-const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const SINGKATAN = new Set(["PGS", "UNS", "DPRD", "SMP", "SPBU"]);
 
-// Hari ini (WIB): 32 pelanggaran, top 5 jelas = AGAS 9, GLADAG 7, PURWOSARI 6, TIRTONADI 4, PASAR GEDE 3
-const TODAY_COUNTS = {
-    "AGAS": 9, "BUNDARAN GLADAG": 7, "PURWOSARI": 6, "TIRTONADI": 4,
-    "PASAR GEDE": 3, "UNS": 2, "BALAIKOTA": 1,
-};
-// Sebaran 90 pelanggaran 30 hari ke belakang (untuk laporan harian/bulanan)
-const PAST_WEIGHTS = {
-    "AGAS": 25, "BUNDARAN GLADAG": 20, "PURWOSARI": 18, "TIRTONADI": 12,
-    "PASAR GEDE": 10, "UNS": 6, "BALAIKOTA": 5, "MASJID AGUNG": 3,
-};
-const VEHICLE_WEIGHTS = { RODA_DUA: 60, RODA_EMPAT: 25, TRUK_BUS: 10, RODA_TIGA: 5 };
+function toCctvName(code) {
+    const title = code
+        .split(" ")
+        .map((word) =>
+            SINGKATAN.has(word)
+                ? word
+                : word[0] + word.slice(1).toLowerCase()
+        )
+        .join(" ");
 
-// PRNG deterministik supaya data sama tiap dijalankan
-let s = 2711;
-const rand = () => {
-    s |= 0; s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-const weighted = (obj) => {
-    const total = Object.values(obj).reduce((a, b) => a + b, 0);
-    let r = rand() * total;
-    for (const [k, w] of Object.entries(obj)) { if ((r -= w) < 0) return k; }
-    return Object.keys(obj)[0];
-};
-const LETTERS = "ABCDEFGHJKLMNPRSTUWXYZ";
-const plate = () =>
-    `AD ${1000 + Math.floor(rand() * 9000)} ` +
-    LETTERS[Math.floor(rand() * LETTERS.length)] + LETTERS[Math.floor(rand() * LETTERS.length)];
-
-const now = new Date();
-const w = new Date(now.getTime() + WIB_OFFSET_MS);
-const startToday = new Date(Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate()) - WIB_OFFSET_MS);
-
-const codes = [...new Set([...Object.keys(TODAY_COUNTS), ...Object.keys(PAST_WEIGHTS)])];
-const cctvs = await prisma.cctv.findMany({ where: { code: { in: codes } }, select: { id: true, code: true } });
-const idOf = Object.fromEntries(cctvs.map((c) => [c.code, c.id]));
-const missing = codes.filter((c) => !idOf[c]);
-if (missing.length) {
-    console.error("CCTV belum ada di tabel Cctv:", missing.join(", "), "-> jalankan dulu node prisma/seed_cctv.js");
-    process.exit(1);
+    return `CCTV ${title}`;
 }
 
-const make = (code, tag, occurredAt) => {
-    const externalId = `dummy-${tag}-${code.replace(/ /g, "_")}`;
-    return {
-        externalId,
-        cctvId: idOf[code],
-        type: "CONTRAFLOW",
-        vehicleType: weighted(VEHICLE_WEIGHTS),
-        plateNumber: plate(),
-        description: "Kendaraan melawan arus (data dummy)",
-        occurredAt,
-        imageKey: `dummy/violations/${externalId}.jpg`, // path dummy, file gambar belum ada
-        confidence: Number((0.8 + rand() * 0.19).toFixed(2)),
-    };
-};
+function rng(seed) {
+    let s = seed;
+    return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+}
 
-const rows = [];
-for (const [code, n] of Object.entries(TODAY_COUNTS)) {
-    for (let i = 0; i < n; i++) {
-        rows.push(make(code, `today-${i}`, new Date(startToday.getTime() + rand() * (now - startToday))));
+const rand = rng(2026);
+const pick = (items) => items[Math.floor(rand() * items.length)];
+
+const MOCK_IMAGES = [
+    "violations/mock-1.jpg",
+    "violations/mock-2.jpg",
+    "violations/mock-3.jpg",
+    "violations/mock-4.jpg",
+];
+const MOCK_IMAGE_SOURCE_DIR = path.resolve(
+    process.cwd(),
+    "src",
+    "domains",
+    "contraflow",
+    "mockimgcontraflow"
+);
+
+async function copyMockImagesToStorage() {
+    for (const imageKey of MOCK_IMAGES) {
+        const fileName = path.basename(imageKey);
+        const sourcePath = path.join(MOCK_IMAGE_SOURCE_DIR, fileName);
+        const imageBuffer = await readFile(sourcePath);
+
+        await saveFile(imageKey, imageBuffer);
     }
 }
-for (let k = 0; k < 90; k++) {
-    const code = weighted(PAST_WEIGHTS);
-    const dayOffset = 1 + Math.floor(rand() * 30);
-    const t = new Date(startToday.getTime() - dayOffset * DAY_MS + 6 * 3600000 + rand() * 14 * 3600000); // 06:00-20:00 WIB
-    rows.push(make(code, `d${dayOffset}-p${k}`, t));
+
+const SEBAB = [
+    "Melawan arus",
+    "Tidak memakai helm",
+    "Membawa penumpang berlebih",
+    "Tidak menggunakan seatbelt",
+    "Melebihi batas kecepatan",
+];
+
+const VEHICLE_TYPES = ["RODA_DUA", "RODA_TIGA", "RODA_EMPAT", "TRUK_BUS"];
+const HURUF = "ABCDEFGHJKLMNPRSTUWXYZ";
+const JUMLAH = {
+    "CCTV Agas": 41,
+    "CCTV Bundaran Gladag": 60,
+    "CCTV Purwosari": 33,
+};
+const KOSONG = new Set(["CCTV Widuran", "CCTV Ursulin", "CCTV Timuran"]);
+
+function plat() {
+    return (
+        `AD ${1000 + Math.floor(rand() * 9000)} ` +
+        pick(HURUF) +
+        pick(HURUF)
+    );
 }
 
-const result = await prisma.violation.createMany({ data: rows, skipDuplicates: true });
-console.log(`Seeded ${result.count} pelanggaran dummy (dari ${rows.length} data)`);
-await prisma.$disconnect();
+try {
+    await copyMockImagesToStorage();
+    const dbCctvs = await prisma.cctv.findMany({
+        select: { id: true, code: true },
+    });
+
+    if (dbCctvs.length === 0) {
+        throw new Error("Tabel CCTV kosong. Jalankan node prisma/seed_cctv.js dulu.");
+    }
+
+    // Urutan ini meniru cctvList yang diurutkan berdasarkan nama di mock.
+    const cctvs = dbCctvs
+        .map((cctv) => ({ ...cctv, nama: toCctvName(cctv.code) }))
+        .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
+
+    const rows = [];
+    let id = 1;
+
+    for (const cctv of cctvs) {
+        if (KOSONG.has(cctv.nama)) continue;
+
+        const jumlah = JUMLAH[cctv.nama] ?? 3 + Math.floor(rand() * 10);
+
+        for (let i = 0; i < jumlah; i++) {
+            const bulan = 1 + Math.floor(rand() * 3);
+            const hari = 1 + Math.floor(rand() * 28);
+            const jam = Math.floor(rand() * 24);
+            const menit = Math.floor(rand() * 60);
+            const detik = Math.floor(rand() * 60);
+            const occurredAt = new Date(
+                Date.UTC(2026, bulan - 1, hari, jam, menit, detik)
+            );
+
+            rows.push({
+                id: `mock-violation-${id}`,
+                externalId: `mock-event-${id}`,
+                cctvId: cctv.id,
+                type: "CONTRAFLOW",
+                vehicleType: pick(VEHICLE_TYPES),
+                plateNumber: plat(),
+                description: pick(SEBAB),
+                occurredAt,
+                imageKey: MOCK_IMAGES[(id - 1) % MOCK_IMAGES.length],
+                confidence: Number((0.7 + rand() * 0.3).toFixed(2)),
+                createdAt: new Date(occurredAt),
+            });
+
+            id++;
+        }
+    }
+
+    rows.sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
+
+    const result = await prisma.$transaction(async (tx) => {
+        // Bersihkan record dari seed ini dan seed dummy lama, bukan pelanggaran lainnya.
+        const deleted = await tx.violation.deleteMany({
+            where: {
+                OR: [
+                    { externalId: { startsWith: "dummy-" } },
+                    { externalId: { startsWith: "mock-event-" } },
+                ],
+            },
+        });
+
+        const created = await tx.violation.createMany({ data: rows });
+
+        return { deleted: deleted.count, created: created.count };
+    });
+
+    console.log(
+        `Dihapus ${result.deleted} record seed lama; dibuat ${result.created}/${rows.length} record.`
+    );
+} finally {
+    await prisma.$disconnect();
+}

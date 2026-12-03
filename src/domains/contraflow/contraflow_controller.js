@@ -1,8 +1,7 @@
 import ContraflowService from "./contraflow_service.js";
 import { successResponse } from "../../utils/response.js";
 import { ZipArchive } from "archiver";
-import { existsSync } from "node:fs";
-import path from "node:path";
+import { readFileStream } from "../../libs/storage.js";
 import BaseError from "../../base_classes/base_error.js";
 import { 
     listCctvQuerySchema,
@@ -10,6 +9,7 @@ import {
     monthlyViolationQuerySchema,
     exportDailyViolationQuerySchema,
     exportMonthlyViolationQuerySchema,
+    imageQuerySchema,
 
  } from "./contraflow_schema.js";
 
@@ -26,14 +26,6 @@ function parseQuery(req, schema) {
 
     return value;
 }
-// Lokasi img 
-const MOCK_IMAGE_DIR = path.resolve(
-    process.cwd(),
-    "src",
-    "domains",
-    "contraflow",
-    "mockimgcontraflow"
-);
 
 function safeFilePart(value) {
     return String(value ?? "tanpa-data")
@@ -41,16 +33,25 @@ function safeFilePart(value) {
         .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
         .replace(/\s+/g, "_");
 }
+async function assertScreenshotExists(imageKey) {
+    try {
+        await new Promise((resolve, reject) => {
+            const stream = readFileStream(imageKey);
 
-function getScreenshotPath(imageKey) {
-    const filename = path.basename(imageKey);
-    const absolutePath = path.join(MOCK_IMAGE_DIR, filename);
+            stream.once("open", () => {
+                stream.destroy();
+                resolve();
+            });
 
-    if (!existsSync(absolutePath)) {
-        throw BaseError.notFound(`Screenshot file not found: ${filename}`);
+            stream.once("error", reject);
+        });
+    } catch (error) {
+        if (error.code === "ENOENT") {
+            throw BaseError.notFound("Screenshot file not found");
+        }
+
+        throw error;
     }
-
-    return absolutePath;
 }
 
 function getZipEntryName(violation) {
@@ -67,18 +68,23 @@ function getZipEntryName(violation) {
     ].join("_") + ".jpg";
 }
 
-function sendViolationZip(res, violations, zipName) {
+async function sendViolationZip(res, violations, zipName) {
     if (violations.length === 0) {
         throw BaseError.notFound(
             "No violation data matches the selected filter"
         );
     }
 
-    
-    const files = violations.map((violation) => ({
-        path: getScreenshotPath(violation.imageKey),
-        name: getZipEntryName(violation),
-    }));
+    const files = await Promise.all(
+        violations.map(async (violation) => {
+            await assertScreenshotExists(violation.imageKey);
+
+            return {
+                stream: readFileStream(violation.imageKey),
+                name: getZipEntryName(violation),
+            };
+        })
+    );
 
     const archive = new ZipArchive({
         zlib: { level: 9 },
@@ -93,7 +99,7 @@ function sendViolationZip(res, violations, zipName) {
     archive.pipe(res);
 
     for (const file of files) {
-        archive.file(file.path, { name: file.name });
+        archive.append(file.stream, { name: file.name });
     }
 
     return archive.finalize();
@@ -108,10 +114,29 @@ class ContraflowController {
     }
 
     async image(req, res) {
-        const data = await ContraflowService.image();
+    const filters = parseQuery(req, imageQuerySchema);
+    const { data, pagination } =
+        await ContraflowService.image(filters);
 
-        return successResponse(res, "Violations fetched successfully", data);
-    }
+    return successResponse(
+        res,
+        "Violations fetched successfully",
+        data,
+        200,
+        pagination
+    );
+}
+async getViolationImage(req, res) {
+    const imageKey = await ContraflowService.getImageKey(req.params.id);
+    await assertScreenshotExists(imageKey);
+
+    const stream = readFileStream(imageKey);
+    stream.on("error", (error) => res.destroy(error));
+
+    res.type("image/jpeg");
+    return stream.pipe(res);
+}
+
 
     async listDailyViolations(req, res) {
         const filters = parseQuery(req, dailyViolationQuerySchema);
