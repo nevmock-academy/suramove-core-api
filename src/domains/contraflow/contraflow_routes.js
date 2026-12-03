@@ -13,6 +13,9 @@ class ContraflowRoutes extends BaseRoutes {
         this.router.get("/image", [
             tryCatch(ContraflowController.image),
         ]);
+        this.router.get("/violations/:id/image", [
+            tryCatch(ContraflowController.getViolationImage),
+        ]);
         this.router.get("/violations/daily", [
             tryCatch(ContraflowController.listDailyViolations),
         ]);
