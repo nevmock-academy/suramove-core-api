@@ -52,7 +52,7 @@ class CctvService {
             prisma.cctv.count({ where }),
             prisma.cctv.findMany({
                 where,
-                orderBy: { id: "asc" },
+                orderBy: { code: sort },
                 skip: (page - 1) * limit,
                 take: limit,
             }),
@@ -74,13 +74,14 @@ class CctvService {
     }
 
     async create(data) {
-        const { url, type, latitude, longitude, owner, status } = data;
+        const { code, streamUrl, type, latitude, longitude, owner, status } = data;
 
-        assertUrlMatchesType(type, url);
+        assertUrlMatchesType(type, streamUrl);
 
         const cctv = await prisma.cctv.create({
             data: {
-                url: url.trim(),
+                code: code.trim(),
+                streamUrl: streamUrl.trim(),
                 type,
                 latitude,
                 longitude,
@@ -96,17 +97,18 @@ class CctvService {
         const existing = await findOrFail(id);
 
         const nextType = data.type ?? existing.type;
-        const nextUrl = data.url ?? existing.url;
+        const nextUrl = data.streamUrl ?? existing.streamUrl;
 
         // cek ulang kalau url ATAU type berubah
-        if (data.url !== undefined || data.type !== undefined) {
+        if (data.streamUrl !== undefined || data.type !== undefined) {
             assertUrlMatchesType(nextType, nextUrl);
         }
 
         const cctv = await prisma.cctv.update({
             where: { id },
             data: {
-                ...(data.url !== undefined && { url: data.url.trim() }),
+                ...(data.code !== undefined && { code: data.code.trim() }),
+                ...(data.streamUrl !== undefined && { streamUrl: data.streamUrl.trim() }),
                 ...(data.type !== undefined && { type: data.type }),
                 ...(data.latitude !== undefined && { latitude: data.latitude }),
                 ...(data.longitude !== undefined && { longitude: data.longitude }),
