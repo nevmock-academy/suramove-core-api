@@ -5,6 +5,7 @@ import userRoutes from "./domains/user/user_routes.js";
 import dashboardRoutes from "./domains/dashboard/dashboard_routes.js";
 import contraflowRoutes from "./domains/contraflow/contraflow_routes.js";
 import aiRoutes from './domains/ai/ai_routes.js';
+import reportRoutes from "./domains/report/report_routes.js";
 
 const router = express.Router();
 
@@ -32,6 +33,10 @@ const appsRoutes = [
     {
         path: "/contraflow",
         route: contraflowRoutes
+    },
+    {
+        path: "/report",
+        route: reportRoutes
     }
 ];
 

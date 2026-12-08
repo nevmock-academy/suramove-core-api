@@ -5,12 +5,13 @@ const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24* 60 * 60 * 1000;
 const VEHICLE_TYPES = ["RODA_DUA", "RODA_TIGA", "RODA_EMPAT", "TRUK_BUS"];
 
-const ALERT_STATUS = { MACET: "Macet", PADAT: "Padat Sekali" };
-const ALERT_SEVERITY = { MACET: 0, PADAT: 1 };
+const ALERT_STATUS = { MACET: "Macet", PADAT: "Padat Sekali", LANCAR: "Lancar" };
+const ALERT_SEVERITY = { MACET: 0, PADAT: 1, LANCAR: 2 };
 
 const ALERT_MESSAGE = {
     MACET: "Kepadatan lalu lintas tinggi, kemungkinan terjadi kemacetan",
     PADAT: "Kepadatan lalu lintas sangat tinggi, kemungkinan terjadi kemacetan parah",
+    LANCAR: "Kepadatan lalu lintas normal, tidak ada kemacetan",
 };
 
 const CATEGORY_LABELS = {
