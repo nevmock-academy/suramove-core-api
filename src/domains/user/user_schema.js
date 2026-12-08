@@ -2,11 +2,11 @@ import Joi from "joi";
 
 const password = Joi.string()
     .min(8)
-    .pattern(/^(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}$/)
+    .pattern(/^(?=.*[A-Z]).{8,}$/)
     .messages({
         "string.min": "Password must be at least 8 characters long.",
         "string.pattern.base":
-            "Password must contain at least 8 characters, one uppercase letter, and one special character.",
+            "Password must contain at least 8 characters and one uppercase letter.",
     });
 
 const createUserSchema = Joi.object({

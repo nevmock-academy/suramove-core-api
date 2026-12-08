@@ -157,7 +157,7 @@ async getViolationImage(req, res) {
 
             return successResponse(
             res,
-            "Monthlyviolations fetched successfully",
+            "Monthly violations fetched successfully",
             data,
             200,
             pagination

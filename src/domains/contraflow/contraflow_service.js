@@ -50,8 +50,8 @@ function toResponse(violation) {
 }
 
 function getDailyDateRange(startDate, endDate) {
-    const start = new Date(`${startDate}T00:00:00.000Z`);
-    const endExclusive = new Date(`${endDate}T00:00:00.000Z`);
+    const start = new Date(`${startDate}T00:00:00+07:00`);
+    const endExclusive = new Date(`${endDate}T00:00:00+07:00`);
     endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
 
     return { gte: start, lt: endExclusive };
