@@ -3,9 +3,12 @@ import validateCredentials from "../../middleware/validate_credentials_middlewar
 import tryCatch from "../../middleware/try_catcher.js";
 import UserController from "./user_controller.js";
 import { createUserSchema, updateUserSchema } from "./user_schema.js";
+import authMiddleware from "../../middleware/auth_middleware.js";
 
 class UserRoutes extends BaseRoutes {
     routes() {
+        this.router.use(authMiddleware);
+
         this.router.get("/", [
             tryCatch(UserController.getAll),
         ]);
