@@ -126,15 +126,15 @@ class ContraflowController {
         pagination
     );
 }
-async getViolationImage(req, res) {
-    const imageKey = await ContraflowService.getImageKey(req.params.id);
-    await assertScreenshotExists(imageKey);
+    async getViolationImage(req, res) {
+        const imageKey = await ContraflowService.getImageKey(req.params.id);
+        await assertScreenshotExists(imageKey);
 
-    const stream = readFileStream(imageKey);
-    stream.on("error", (error) => res.destroy(error));
+        const stream = readFileStream(imageKey);
+        stream.on("error", (error) => res.destroy(error));
 
-    res.type("image/jpeg");
-    return stream.pipe(res);
+        res.type("image/jpeg");
+        return stream.pipe(res);
 }
 
 
@@ -161,6 +161,33 @@ async getViolationImage(req, res) {
             data,
             200,
             pagination
+        );
+    }
+    async listViolations(req, res) {
+        const { period, ...filterQuery } = req.query;
+
+        if (period !== "daily" && period !== "monthly") {
+            throw BaseError.badRequest(
+                "period must be either daily or monthly"
+            );
+        }
+
+        const isDaily = period === "daily";
+        const schema = isDaily
+            ? dailyViolationQuerySchema
+            : monthlyViolationQuerySchema;
+        const filters = parseQuery({ query: filterQuery }, schema);
+
+        const result = isDaily
+            ? await ContraflowService.listDailyViolations(filters)
+            : await ContraflowService.listMonthlyViolations(filters);
+
+        return successResponse(
+            res,
+            `${isDaily ? "Daily" : "Monthly"} violations fetched successfully`,
+            result.data,
+            200,
+            result.pagination
         );
     }
 
