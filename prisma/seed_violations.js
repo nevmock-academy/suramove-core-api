@@ -1,7 +1,4 @@
 import prisma from "../src/libs/prisma.js";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { saveFile } from "../src/libs/storage.js";
 import { formatCctvName } from "../src/utils/cctv_name.js";
  
 function rng(seed) {
@@ -13,28 +10,11 @@ const rand = rng(2026);
 const pick = (items) => items[Math.floor(rand() * items.length)];
  
 const MOCK_IMAGES = [
-    "violations/mock-1.jpg",
-    "violations/mock-2.jpg",
-    "violations/mock-3.jpg",
-    "violations/mock-4.jpg",
+    "dummy/violations/dummy_0.jpg",
+    "dummy/violations/dummy_1.jpg",
+    "dummy/violations/dummy_2.jpg",
+    "dummy/violations/dummy_3.jpg",
 ];
-const MOCK_IMAGE_SOURCE_DIR = path.resolve(
-    process.cwd(),
-    "src",
-    "domains",
-    "contraflow",
-    "mockimgcontraflow"
-);
- 
-async function copyMockImagesToStorage() {
-    for (const imageKey of MOCK_IMAGES) {
-        const fileName = path.basename(imageKey);
-        const sourcePath = path.join(MOCK_IMAGE_SOURCE_DIR, fileName);
-        const imageBuffer = await readFile(sourcePath);
- 
-        await saveFile(imageKey, imageBuffer);
-    }
-}
  
 const SEBAB = [
     "Melawan arus",
@@ -62,7 +42,6 @@ function plat() {
 }
  
 try {
-    await copyMockImagesToStorage();
     const dbCctvs = await prisma.cctv.findMany({
         select: { id: true, code: true },
     });
@@ -85,11 +64,12 @@ try {
         const jumlah = JUMLAH[cctv.nama] ?? 3 + Math.floor(rand() * 10);
  
         for (let i = 0; i < jumlah; i++) {
-            const bulan = 1 + Math.floor(rand() * 3);
-            const hari = 1 + Math.floor(rand() * 28);
+            const bulan = 12;
+            const hari = 1 + Math.floor(rand() * 31);
             const jam = Math.floor(rand() * 24);
             const menit = Math.floor(rand() * 60);
             const detik = Math.floor(rand() * 60);
+
             const occurredAt = new Date(
                 Date.UTC(2026, bulan - 1, hari, jam, menit, detik)
             );
