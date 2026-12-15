@@ -34,6 +34,24 @@ class CctvController {
         return successResponse(res, "CCTV list fetched successfully", data, 200, pagination);
     }
 
+    async map(req, res) {
+        const data = await CctvService.map();
+
+        return successResponse(res, "CCTV map points fetched successfully, data");
+    }
+
+    async stream(req, res) {
+        const data = await CctvService.map();
+
+        return successResponse(res, "CCTV stream fetched successfully", data);
+    }
+
+    async detail(req, res) {
+        const data = await CctvService.detail(parseId(req));
+
+        return successResponse(res, "CCTV detail fetched successfully", data);
+    }
+
     async getById(req, res) {
         const data = await CctvService.getById(parseId(req));
 

@@ -316,7 +316,6 @@ class AuthService {
             throw BaseError.badRequest(INVALID_TOKEN);
         }
 
-        // Token hanya valid selama password belum berubah (jadi sekali pakai)
         if (reset.pwd !== passwordFingerprint(user.password)) {
             throw BaseError.badRequest(INVALID_TOKEN);
         }
@@ -329,7 +328,6 @@ class AuthService {
                 data: { password: hashedPassword },
             });
 
-            // Password berubah -> semua sesi login lama keluar
             await tx.session.updateMany({
                 where: { userId: user.id, revokedAt: null },
                 data: { revokedAt: new Date() },

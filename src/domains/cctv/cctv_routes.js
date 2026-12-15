@@ -12,6 +12,15 @@ class CCTVRoutes extends BaseRoutes {
         this.router.get("/", [
             tryCatch(CctvController.list)
         ]);
+        this.router.get("/map", [
+            tryCatch(CctvController.map)
+        ]);
+        this.router.get("/:id/stream", [
+            tryCatch(CctvController.stream)
+        ]);
+        this.router.get("/:id/detail", [
+           tryCatch(CctvController.detail) 
+        ]);
         this.router.get("/:id", [
             tryCatch(CctvController.getById)
         ]);
